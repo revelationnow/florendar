@@ -436,3 +436,24 @@ blockquote { font: 400 21px/1.2 var(--serif); } blockquote small { display: bloc
 .sync-status[data-phase='ask'] i, .sync-status[data-phase='offline'] i { background: var(--warm); } .sync-status[data-phase='error'] i { background: var(--bad); }
 .sync-bar { display: flex; align-items: center; gap: 10px; max-width: 520px; margin: 0 auto 14px; padding: 6px 6px 6px 16px; border-radius: 999px; background: var(--fill); font-size: 15px; } .sync-bar span { flex: 1; }
 .privacy a { color: var(--link); text-decoration: underline; display: inline-block; padding: 6px 0; }
+
+/* Calendar by the hour */
+.calendar .page-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px 14px; } .cal-move { display: flex; gap: 8px; align-items: center; }
+.hourgrid { --gutter: 54px; padding: 0; overflow: hidden; } .hg-scroll { max-height: max(420px, calc(100dvh - 210px)); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge2) transparent; }
+.hg-top { display: grid; position: sticky; top: 0; z-index: 3; background: var(--card); border-bottom: 1px solid var(--line); padding: 8px 0 6px; }
+.hg-day { display: grid; justify-items: center; gap: 2px; padding: 4px 0; border-radius: 12px; } .hg-day:hover { background: var(--fill); } .hg-day small { font-size: 13px; color: var(--soft); } .hg-day b { font-weight: 550; font-size: 17px; min-width: 32px; height: 32px; display: grid; place-items: center; border-radius: 99px; } .hg-day.now b { background: var(--warm); color: var(--card); }
+.hg-label { font-size: 13px; line-height: 1.2; color: var(--soft); text-align: right; padding: 6px 8px 0 4px; }
+.hg-any { display: grid; gap: 3px; align-content: start; padding: 4px 3px 0 1px; min-width: 0; max-height: 96px; overflow-y: auto; scrollbar-width: none; }
+.hg-any button, .hg-any em { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 24px; font-style: normal; font-size: 13px; text-align: left; background: var(--tint); border-radius: 6px; padding: 2px 6px; } .hg-any span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hg-any .done { color: var(--soft); text-decoration: line-through; } .hg-any .due { background: color-mix(in srgb, var(--card), var(--bad) 26%); } .hg-any .soon { background: none; box-shadow: inset 0 0 0 1px var(--accent); color: var(--soft); } .hg-any .trip { background: #a8583f; color: #fff; }
+.hg-body { display: grid; position: relative; } .hg-hours { position: relative; } .hg-hours span { position: absolute; right: 8px; translate: 0 -50%; font-size: 13px; color: var(--soft); white-space: nowrap; }
+.hg-col { position: relative; border-left: 1px solid var(--line); cursor: pointer; background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--hour) - 1px), var(--line) calc(var(--hour) - 1px) var(--hour)); } .hg-col.now { background-color: color-mix(in srgb, var(--card), var(--warm) 5%); }
+.hg-block { position: absolute; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; text-align: left; padding: 4px 7px; border-radius: 8px; border-left: 3px solid var(--hue); background: color-mix(in srgb, var(--card), var(--hue) 26%); font-size: 13px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; } .hg-block:hover { background: color-mix(in srgb, var(--card), var(--hue) 36%); } .hg-block b { font-weight: 600; } .hg-block span { color: var(--soft); }
+.hg-block.short { flex-direction: row; gap: 6px; align-items: center; padding-block: 0; white-space: nowrap; } .hg-block.short b { overflow: hidden; text-overflow: ellipsis; }
+.hg-block.done { background: var(--fill); } .hg-block.done b { text-decoration: line-through; color: var(--soft); font-weight: 500; } .hg-block.soon { background: var(--card); border: 1px dashed var(--hue); border-left: 3px solid var(--hue); }
+.n7 .hg-block.short > span, .n1 .hg-day, .n1 .hg-top > span:first-child { display: none; }
+.hg-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--warm); z-index: 2; pointer-events: none; } .hg-now::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--warm); }
+@media (max-width: 719px) {
+  .calendar .page-actions { width: 100%; justify-content: space-between; } .calendar .choice button { padding-inline: 12px; }
+  .hourgrid { --gutter: 46px; } .hg-scroll { max-height: calc(100dvh - 270px); } .hg-hours span { right: 5px; } .hg-label { padding-inline: 0 5px; }
+  .n7 .hg-block, .n7 .hg-any button, .n7 .hg-any em { padding-inline: 3px; } .n3 .hg-block, .n7 .hg-block { overflow-wrap: normal; } .n7 .hg-block > span, .n3 .hg-block.short > span { display: none; } .hourgrid:not(.n1) .hg-block.short b, .n7 .hg-any span { text-overflow: clip; } .n7 .hg-any svg { display: none; }
+}

@@ -63,6 +63,16 @@ try {
     await p.locator('.month-grid button[aria-label*="1 task"]').click()
     await p.locator('.task-main', { hasText: 'Dentist' }).waitFor()
   })
+  await step('the calendar shows a day, three days or a week by the hour', async () => {
+    const view = (n) => p.getByRole('group', { name: 'View' }).getByRole('button', { name: n, exact: true }).click()
+    for (const [n, count] of [['3 days', 3], ['Week', 7], ['Day', 1]]) { await view(n); assert.equal(await p.locator('.hg-col').count(), count) }
+    await p.locator('.hg-block', { hasText: 'Dentist' }).waitFor()
+    await p.locator('.hg-col').evaluate((el) => { el.closest('.hg-scroll').scrollTop = 0 }); await p.locator('.hg-col').click({ position: { x: 100, y: 52 * 2.6 } })
+    await p.getByRole('heading', { name: /at 2:30/ }).waitFor(); await p.locator('dialog .quick-input').fill('Night shift for 45 minutes'); await p.keyboard.press('Enter')
+    await p.getByRole('button', { name: /Night shift, 2:30.*3:15/ }).waitFor()
+    await p.getByRole('button', { name: 'Next day' }).click(); assert.equal(await p.locator('.hg-block').count(), 0)
+    await p.reload(); assert.equal(await p.locator('.hg-col').count(), 1); await view('Month'); await p.locator('.month-grid').waitFor()
+  })
   await step('journal keeps every keystroke', async () => {
     await p.goto(URL + '#journal')
     await p.getByRole('button', { name: 'Good', exact: true }).click()
@@ -228,6 +238,7 @@ try {
       await p.setViewportSize({ width, height: 800 })
       for (const x of ['today', 'tasks', 'calendar', 'goals', 'journal', 'library', 'money', 'vision', 'notes', 'reset', 'area-mind', 'preferences']) {
         await p.goto(URL + '#' + x); await p.waitForTimeout(60)
+        if (x === 'calendar') { const v = ['Day', '3 days', 'Week'][[360, 820, 1440].indexOf(width)]; await p.getByRole('button', { name: v, exact: true }).click(); await p.waitForTimeout(60) }
         assert.ok(await p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth <= m.clientWidth && document.documentElement.scrollWidth <= innerWidth }), `${x} at ${width}`)
       }
     }

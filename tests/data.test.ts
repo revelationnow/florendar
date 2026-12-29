@@ -7,6 +7,7 @@ import { parseExpense, parseTask } from '../src/data/parse'
 import { dayScore, levelFor, overallStreak, streak, xpByDay } from '../src/data/stats'
 import { merge } from '../src/data/store'
 import { TASK_DEFAULTS } from '../src/data/defaults'
+import { layout, part } from '../src/data/hours'
 import { remindersFrom } from '../src/data/tasks'
 import { nextDay, nextTask } from '../src/data/repeat'
 import { TABLES, type Change, type Habit, type Repeat, type State } from '../src/data/types'
@@ -243,5 +244,22 @@ describe('arranging tiles', () => {
     const o = arranged(['money', 'habits', 'gone', 'habits'])
     expect(o).toHaveLength(TILE_IDS.length)
     expect(o.slice(0, 3)).toEqual(['money', 'habits', 'water'])
+  })
+})
+
+describe('hours of the calendar', () => {
+  const lay = (...x: [number, number][]) => layout(x.map(([from, to], item) => ({ item, from, to }))).sort((a, b) => a.item - b.item).map((b) => [b.lane, b.lanes])
+  it('puts overlapping tasks side by side, and only those', () => {
+    expect(lay([540, 600], [600, 660])).toEqual([[0, 1], [0, 1]])
+    expect(lay([540, 660], [600, 720], [660, 700], [800, 830])).toEqual([[0, 2], [1, 2], [0, 2], [0, 1]])
+  })
+  it('keeps short and late tasks tall enough to read', () => {
+    expect(layout([{ item: 0, from: 600, to: 605 }])[0]).toMatchObject({ from: 600, to: 630 })
+    expect(layout([{ item: 0, from: 1435, to: 1440 }])[0]).toMatchObject({ from: 1410, to: 1440 })
+  })
+  it('carries a task past midnight onto the next day', () => {
+    expect(part({ time: '21:00', minutes: 300 })).toEqual({ from: 1260, to: 1440 })
+    expect(part({ time: '21:00', minutes: 300 }, true)).toEqual({ from: 0, to: 120 })
+    expect(part({ time: '21:00', minutes: 60 }, true)).toBe(null)
   })
 })

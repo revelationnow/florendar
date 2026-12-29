@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AREAS, COLORS, areaOf } from '../data/areas'
 import { removeWithUndo } from '../data/actions'
-import { fmtMinutes, relDay, timeSpan, today, type Day } from '../data/dates'
+import { fmtMinutes, fmtTime, relDay, timeSpan, today, type Day } from '../data/dates'
 import { TASK_DEFAULTS } from '../data/defaults'
 import { askPermission } from '../data/notify'
 import { parseTask, type Draft } from '../data/parse'
@@ -46,7 +46,10 @@ function chips(d: Draft): { icon: string; text: string }[] {
 /** `preset` is used where the words don't say otherwise, e.g. the column a task is added in. */
 export function TaskComposer({ preset = {}, autoFocus, onDone, onMore }: { preset?: Partial<Task>; autoFocus?: boolean; onDone?: () => void; onMore: (t: Partial<Task>) => void }) {
   const [text, setText] = useState('')
-  const d = readDraft(text, preset.day)
+  const read = readDraft(text, preset.day)
+  // A slot picked in the calendar counts until the words name another time.
+  const slot = !!preset.time && !read.day && !read.due && !read.repeat
+  const d: Draft = slot ? { ...read, day: preset.day ?? null, time: preset.time! } : read
   const merged = (): Partial<Task> => {
     const f = fromDraft(d)
     return { ...preset, ...f, day: f.day ?? (f.due ? null : preset.day ?? null), priority: f.priority || (preset.priority ?? 0), bucketId: f.bucketId ?? preset.bucketId ?? null, tags: [...new Set([...(preset.tags ?? []), ...f.tags!])] }
@@ -79,7 +82,7 @@ export function TaskComposer({ preset = {}, autoFocus, onDone, onMore }: { prese
 export function AddTask({ preset, onClose }: { preset?: Partial<Task>; onClose: () => void }) {
   const [more, setMore] = useState<Partial<Task> | null>(null)
   if (more) return <TaskForm preset={more} onClose={onClose} />
-  return <Sheet title="New task" onClose={onClose}><TaskComposer preset={preset} autoFocus onDone={onClose} onMore={setMore} /></Sheet>
+  return <Sheet title={preset?.day && preset.time ? `New task, ${relDay(preset.day, today()).replace(/^T/, 't')} at ${fmtTime(preset.time)}` : 'New task'} onClose={onClose}><TaskComposer preset={preset} autoFocus onDone={onClose} onMore={setMore} /></Sheet>
 }
 
 /* ---------- one task in a list ---------- */

@@ -36,6 +36,10 @@ export const fmtLong = (s: Day) => fmt(s, { weekday: 'long', day: 'numeric', mon
 export const fmtShort = (s: Day) => fmt(s, { day: 'numeric', month: 'short' })
 export const fmtMonth = (m: string) => fmt(`${m}-01`, { month: 'long', year: 'numeric' })
 
+/** "12 to 18 January", in the reader's own order. */
+export const fmtRange = (a: Day, b: Day) =>
+  new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).formatRange(fromDay(a), fromDay(b))
+
 export const relDay = (s: Day, now: Day = today()) => {
   const n = daysBetween(now, s)
   if (n === 0) return 'Today'
