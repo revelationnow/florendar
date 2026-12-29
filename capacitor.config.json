@@ -1,0 +1,15 @@
+{
+  "appId": "io.github.revelationnow.florendar",
+  "appName": "Florendar",
+  "webDir": "dist",
+  "backgroundColor": "#121318",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_flower",
+      "iconColor": "#A9B4FF"
+    }
+  }
+}
