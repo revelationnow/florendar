@@ -60,6 +60,12 @@ Setup, in one Google Cloud project so that all versions share the folder:
 
 Known limits: two devices changing the same record before syncing keep only the later version, `updatedAt` trusts device clocks, nothing syncs while the app is closed, and data in Drive has Google's encryption but none of its own.
 
+## Android releases
+
+`.github/workflows/android.yml` runs on every push to `main` that changes the app. One job tests and builds an unsigned app, with no access to the key. A second one, which runs none of this repository's code, signs it and puts it on the [Releases page](https://github.com/revelationnow/florendar/releases). The newest is always at `https://github.com/revelationnow/florendar/releases/latest/download/florendar.apk`.
+
+The repository secret `ANDROID_SIGNING_KEY` holds the key as `password:keystore in base64`. Until it is set, the app is built but not released.
+
 ## Web version
 
 The built site is on the `gh-pages` branch, served by GitHub Pages. To update it: `npm run build`, then push the contents of `dist/` there.
