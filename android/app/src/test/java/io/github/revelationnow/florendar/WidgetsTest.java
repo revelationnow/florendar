@@ -17,6 +17,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.RemoteViews;
 import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -218,6 +219,44 @@ public class WidgetsTest {
         context.sendBroadcast(new Intent(context, Widgets.Taps.class).putExtra(WidgetViews.NEXT, "9"));
         shadowOf(android.os.Looper.getMainLooper()).idle();
         assertEquals(1, store.turn(9));
+    }
+
+    /** A launcher keeps the views it has and applies each update to them, so nothing may be left over or pile up. */
+    @Test
+    public void anUpdateLooksLikeAFreshWidget() throws Exception {
+        JSONObject full = store.data();
+        JSONObject none = new JSONObject("{\"ready\":false}");
+        JSONObject bare = new JSONObject(full.toString()).put("linked", new JSONObject()).put("goals", new JSONArray()).put("visions", new JSONArray());
+        bare.getJSONObject("days").getJSONObject(today).put("habits", new JSONArray()).put("tasks", new JSONArray());
+        JSONObject[] states = { none, full, full, bare, full, none, full, full };
+        float[][] sizes = { { 320, 200 }, { 320, 200 }, { 320, 330 }, { 320, 200 }, { 250, 110 }, { 320, 330 }, { 170, 190 }, { 320, 330 } };
+        StringBuilder wrong = new StringBuilder();
+        for (String kind : Widgets.KINDS.keySet()) {
+            Activity a = Robolectric.buildActivity(Activity.class).setup().get();
+            FrameLayout parent = new FrameLayout(a);
+            a.setContentView(parent);
+            View kept = null;
+            int layout = 0;
+            for (int i = 0; i < states.length; i++) {
+                float w = sizes[i][0];
+                float h = sizes[i][1];
+                WidgetViews views = new WidgetViews(context, store, states[i], today);
+                RemoteViews next = views.build(kind, 1, w, h);
+                if (kept != null && layout == next.getLayoutId()) next.reapply(a, kept);
+                else kept = next.apply(a, parent);
+                layout = next.getLayoutId();
+                if (!picture(kept, w, h).sameAs(picture(views.build(kind, 1, w, h).apply(a, parent), w, h))) wrong.append(kind).append(" at ").append(i).append(", ");
+            }
+        }
+        assertEquals("", wrong.toString());
+    }
+
+    private static Bitmap picture(View v, float w, float h) {
+        v.measure(View.MeasureSpec.makeMeasureSpec((int) (w * DP), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((int) (h * DP), View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, (int) (w * DP), (int) (h * DP));
+        Bitmap b = Bitmap.createBitmap((int) (w * DP), (int) (h * DP), Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        return b;
     }
 
     /** Saves pictures to look at: ./gradlew testDebugUnitTest -PwidgetPictures=/some/folder */

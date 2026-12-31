@@ -279,24 +279,37 @@ final class WidgetViews {
     }
 
     private RemoteViews frame(String title, String sub, String target) {
+        return blank(R.drawable.widget_card, card, title, ink, sub, soft, target);
+    }
+
+    /**
+     * The home screen keeps a widget's views and applies each update on top of them. So this empties the
+     * widget and sets everything that any state changes, or the last look would shine through.
+     */
+    private RemoteViews blank(int back, int tint, String title, int titleColor, String sub, int subColor, String target) {
         RemoteViews v = part(R.layout.widget_frame);
-        v.setInt(R.id.bg, "setColorFilter", card);
+        v.removeAllViews(R.id.body);
+        v.setViewVisibility(R.id.body, View.VISIBLE);
+        v.setViewVisibility(R.id.empty, View.GONE);
+        v.setViewVisibility(R.id.head, View.VISIBLE);
+        v.setViewVisibility(R.id.action, View.GONE);
+        v.setImageViewResource(R.id.action, R.drawable.widget_ic_plus);
+        v.setImageViewResource(R.id.bg, back);
+        v.setInt(R.id.bg, "setColorFilter", tint);
         v.setTextViewText(R.id.title, title);
-        v.setTextColor(R.id.title, ink);
+        v.setTextColor(R.id.title, titleColor);
         v.setTextViewText(R.id.sub, sub);
-        v.setTextColor(R.id.sub, soft);
+        v.setTextColor(R.id.sub, subColor);
         v.setOnClickPendingIntent(android.R.id.background, open(target));
         return v;
     }
 
     /** A frame with the tile's own night sky, water or dusk behind it, which has light text in every color scheme. */
     private RemoteViews around(String kind, String title, String sub, String target, boolean head, RemoteViews inside) {
-        RemoteViews v = part(R.layout.widget_frame);
-        v.setImageViewResource(R.id.bg, kind.equals("water") ? R.drawable.widget_water : kind.equals("sleep") ? R.drawable.widget_sleep : R.drawable.widget_breathe);
-        v.setTextViewText(R.id.title, title);
-        v.setTextViewText(R.id.sub, sub);
+        int back = kind.equals("water") ? R.drawable.widget_water : kind.equals("sleep") ? R.drawable.widget_sleep : R.drawable.widget_breathe;
+        // A see-through tint leaves the picture as it is.
+        RemoteViews v = blank(back, Color.TRANSPARENT, title, 0xfff2f0ec, sub, 0xffcfcfdc, target);
         v.setViewVisibility(R.id.head, head ? View.VISIBLE : View.GONE);
-        v.setOnClickPendingIntent(android.R.id.background, open(target));
         v.addView(R.id.body, inside);
         return v;
     }

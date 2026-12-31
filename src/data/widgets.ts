@@ -33,11 +33,15 @@ export const artOf = (h: Pick<Habit, 'flower' | 'color'>) => `${h.flower}-${h.co
 export const visionKey = (v: Vision) => (v.image ? `${v.id}-${v.updatedAt}` : `art-${v.art ?? 'sunset'}`).replace(/[^\w-]/g, '')
 export const pinned = (s: State) => live(s, 'visions').sort((a, b) => a.order - b.order).slice(0, 12)
 
-const metaOf = (t: Task, day: Day) => [
-  t.day === day && t.time ? fmtTime(t.time) : '',
-  !t.doneOn && t.day && t.day < day ? `Since ${relDay(t.day, day).replace(/^Y/, 'y')}` : '',
-  t.due && !t.doneOn ? (t.due < day ? `Was due ${relDay(t.due, day).replace(/^Y/, 'y')}` : `Due ${relDay(t.due, day).replace(/^T/, 't')}`) : '',
-].filter(Boolean).join(', ')
+const metaOf = (t: Task, day: Day) => {
+  const rel = (d: Day) => relDay(d, day).replace(/^(Y|To)/, (x) => x.toLowerCase())
+  const text = [
+    t.day === day && t.time ? fmtTime(t.time) : '',
+    !t.doneOn && t.day && t.day < day ? `since ${rel(t.day)}` : '',
+    t.due && !t.doneOn ? `${t.due < day ? 'was due' : 'due'} ${rel(t.due)}` : '',
+  ].filter(Boolean).join(', ')
+  return text && text[0].toUpperCase() + text.slice(1)
+}
 
 export function widgetData(s: State, now: Day): WidgetData {
   const days = Array.from({ length: WIDGET_DAYS }, (_, i) => addDays(now, i))
