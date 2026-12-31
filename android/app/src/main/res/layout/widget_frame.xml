@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_card" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+        <LinearLayout android:id="@+id/head" android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <LinearLayout android:id="@+id/titles" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="horizontal" android:paddingStart="4dp">
+                <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:maxLines="1" android:textColor="#f2f0ec" android:textSize="18sp" />
+                <TextView android:id="@+id/sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:ellipsize="end" android:maxLines="1" android:textColor="#cfcfdc" android:textSize="13sp" />
+            </LinearLayout>
+            <ImageButton android:id="@+id/action" android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/widget_round" android:padding="8dp" android:scaleType="fitCenter" android:src="@drawable/widget_ic_plus" android:visibility="gone" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/body" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" />
+        <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textColor="#cfcfdc" android:textSize="15sp" android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

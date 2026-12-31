@@ -61,6 +61,14 @@ Setup, in one Google Cloud project so that all versions share the folder:
 
 Known limits: two devices changing the same record before syncing keep only the later version, `updatedAt` trusts device clocks, nothing syncs while the app is closed, and data in Drive has Google's encryption but none of its own.
 
+## Android widgets
+
+The home screen can hold habits, to do, water, sleep, mood, goals, the vision board and breathe, any number of each and in any size. Settings > Home screen widgets puts one there; so does touching and holding the home screen. Water, sleep, mood, habits and tasks can be logged from the widget itself.
+
+A widget can't read the app's storage, so `src/widgets/home.ts` hands Android a copy of the coming week (`src/data/widgets.ts`) and the pictures whenever something changes. Taps are kept by Android (`WidgetStore.java`) and shown at once. The app brings them in the next time it runs, dated to the moment of the tap, and only then can they sync. After a week without opening the app the widgets ask for it to be opened.
+
+`cd android && ./gradlew testDebugUnitTest -PwidgetPictures=/tmp/widgets` tests the widgets without a phone and saves a picture of each in several sizes.
+
 ## Android releases
 
 `.github/workflows/android.yml` runs on every push to `main` that changes the app. One job tests and builds an unsigned app, with no access to the key. A second one, which runs none of this repository's code, signs it and puts it on the [Releases page](https://github.com/revelationnow/florendar/releases). The newest is always at `https://github.com/revelationnow/florendar/releases/latest/download/florendar.apk`.

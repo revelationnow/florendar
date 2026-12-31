@@ -4,6 +4,7 @@ import { eraseAll, isDurable, live, put, setSettings, settingsOf, useDb } from '
 import { DASH_CARDS } from './Today'
 import { Card, Choice, Field, NumberInput, PageHead, Sheet, toast } from '../ui/ui'
 import { FollowToggle, PrioritySheet } from '../cards/Tiles'
+import { addWidget, hasWidgets, WIDGETS } from '../widgets/home'
 import { SyncCard } from '../cards/Sync'
 import { turnOff, useSync } from '../sync/sync'
 import { Transfer } from '../cards/Transfer'
@@ -58,6 +59,7 @@ export function SettingsPage() {
         <div className="field"><span>Garden sky</span><Choice label="Garden sky" value={f.scene} onChange={(scene) => setSettings({ scene })} options={[{ id: 'auto', name: 'Follow the clock' }, { id: 'dawn', name: 'Dawn' }, { id: 'day', name: 'Day' }, { id: 'dusk', name: 'Dusk' }, { id: 'night', name: 'Night' }]} /></div>
       </Card>
       <RemindersCard />
+      {hasWidgets && <WidgetsCard />}
       <ColorsCard />
       <Card title="Today page" sub="Choose what shows up. On Today, drag a tile by the handle beside its title to move it, or tap the handle to change its size and color." action={(f.order.length > 0 || Object.keys(f.rank).length > 0 || f.hidden.length > 0 || Object.keys(f.looks).length > 0) && <button className="btn" onClick={() => { setSettings({ order: [], looks: {}, hidden: [], rank: {} }); toast('Back to the usual layout', () => setSettings({ order: f.order, looks: f.looks, hidden: f.hidden, rank: f.rank })) }}>Reset layout</button>}><div className="follow"><FollowToggle /><p className="hint">Tiles that matter now move to the top, like sleep in the morning, then habits, tasks and water. Moving a tile by hand changes its place for that part of the day only.</p>{f.follow && <button className="btn" onClick={() => setRanks(true)}>Set priorities</button>}</div><h3>Tiles to show</h3><div className="toggles">{DASH_CARDS.map((c) => <label key={c.id} className="toggle"><input type="checkbox" checked={!f.hidden.includes(c.id)} onChange={(e) => setSettings({ hidden: e.target.checked ? f.hidden.filter((x) => x !== c.id) : [...f.hidden, c.id] })} />{c.name}</label>)}</div></Card>
       {resting.length > 0 && <Card title="Resting habits"><ul className="plain">{resting.map((h) => <li key={h.id}>{h.name}<button className="btn" onClick={() => put('habits', { id: h.id, archived: false })}>Bring back</button></li>)}</ul></Card>}
@@ -75,6 +77,16 @@ export function SettingsPage() {
       {paste != null && <Sheet title="Paste a backup" onClose={() => setPaste(null)}><Field label="Backup text"><textarea rows={8} value={paste} onChange={(e) => setPaste(e.target.value)} /></Field><div className="form-end"><button className="btn primary" disabled={!paste.trim()} onClick={() => restore(paste)}>Merge it in</button></div></Sheet>}
       {erase && <Sheet title="Erase everything?" onClose={() => setErase(false)}><p>All habits, journal entries, goals and the rest will be removed from this device. This can't be undone, so save a backup first if you might want them.{syncing && ' Sync is turned off here first, so your other devices and the copy in Google Drive keep everything.'}</p><div className="form-end"><button className="btn" onClick={() => setErase(false)}>Keep it</button><button className="btn danger" onClick={async () => { await turnOff(); await eraseAll(); go('today') }}>Erase everything</button></div></Sheet>}
     </div>
+  )
+}
+
+function WidgetsCard() {
+  const add = async (kind: string) => { if (!(await addWidget(kind).catch(() => false))) toast('Touch and hold your home screen, choose Widgets, then Florendar') }
+  return (
+    <Card title="Home screen widgets" sub="Tap one to put it on your home screen. Touch and hold it there to change its size.">
+      <div className="widget-picks">{WIDGETS.map((w) => <button key={w.id} className="btn" onClick={() => add(w.id)}><Icon name={w.icon} size={17} />{w.name}</button>)}</div>
+      <p className="hint">What you tap on a widget shows up there at once. It reaches your other devices the next time you open the app.</p>
+    </Card>
   )
 }
 

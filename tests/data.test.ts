@@ -5,12 +5,13 @@ import { arranged, moved, orderIn, partAt, placed, rankOf, TILE_IDS } from '../s
 import { contrast, DEFAULT_SCHEME, SCHEMES, schemeVars, wasAdjusted } from '../src/ui/theme'
 import { parseExpense, parseTask } from '../src/data/parse'
 import { dayScore, levelFor, overallStreak, streak, xpByDay } from '../src/data/stats'
-import { merge } from '../src/data/store'
+import { applyChanges, getState, merge } from '../src/data/store'
 import { TASK_DEFAULTS } from '../src/data/defaults'
 import { layout, part } from '../src/data/hours'
 import { remindersFrom } from '../src/data/tasks'
 import { nextDay, nextTask } from '../src/data/repeat'
-import { TABLES, type Change, type Habit, type Repeat, type Settings, type State } from '../src/data/types'
+import { applyTap, widgetData, type WidgetTap } from '../src/data/widgets'
+import { TABLES, type Change, type Task, type Habit, type Repeat, type Settings, type State } from '../src/data/types'
 
 const NOW = '2026-12-25' // a Friday
 const blank = () => Object.fromEntries(TABLES.map((t) => [t, {}])) as unknown as State
@@ -283,5 +284,52 @@ describe('hours of the calendar', () => {
     expect(part({ time: '21:00', minutes: 300 })).toEqual({ from: 1260, to: 1440 })
     expect(part({ time: '21:00', minutes: 300 }, true)).toEqual({ from: 0, to: 120 })
     expect(part({ time: '21:00', minutes: 60 }, true)).toBe(null)
+  })
+})
+
+describe('home screen widgets', () => {
+  const water = habit({ id: 'w', kind: 'count', target: 8, unit: 'glasses', widget: 'water' })
+  const tap = (n: number, t: object) => ({ n, at: Date.now(), day: NOW, ...t }) as WidgetTap
+  const start = (h: Habit[] = [], tasks: Task[] = []) => applyChanges([...h.map((rec) => ({ table: 'habits' as const, rec })), ...tasks.map((rec) => ({ table: 'tasks' as const, rec }))])
+  const task = (p: Partial<Task>): Task => ({ ...TASK_DEFAULTS, id: 't', title: 'T', createdAt: 1, updatedAt: 1, ...p })
+
+  it('covers the coming week, each day with its own habits and tasks', () => {
+    const s = withLogs(water, [NOW], 3)
+    s.habits.g = habit({ id: 'g', order: 1, days: [6] })
+    s.tasks = { a: task({ id: 'a', day: NOW }), b: task({ id: 'b', day: addDays(NOW, 2) }), c: task({ id: 'c', day: NOW, doneOn: NOW }) }
+    const d = widgetData(s, NOW)
+    expect(Object.keys(d.days)).toHaveLength(7)
+    expect(d.days[NOW].habits).toEqual(['w'])
+    expect(d.days[addDays(NOW, 1)].habits).toEqual(['w', 'g'])
+    expect(d.days[NOW].tasks.map((t) => [t.id, t.done])).toEqual([['a', false], ['c', true]])
+    expect(d.days[addDays(NOW, 2)].tasks.map((t) => t.id)).toEqual(['a', 'b'])
+    expect(d.habits.w.values).toEqual({ [NOW]: 3 })
+    expect(d.linked.water).toBe('w')
+  })
+  it('brings taps in, on the day they were made', () => {
+    start([water], [task({ day: NOW })])
+    applyTap(tap(1, { type: 'add', id: 'w', value: 1 }))
+    applyTap(tap(2, { type: 'add', id: 'w', value: 1 }))
+    applyTap(tap(3, { type: 'mood', value: 4 }))
+    applyTap(tap(4, { type: 'task', id: 't', done: true }))
+    applyTap(tap(5, { type: 'set', id: 'gone', value: 1 }))
+    const s = getState()
+    expect(s.logs[`w:${NOW}`].value).toBe(2)
+    expect((s.entries[NOW] as { mood: number }).mood).toBe(4)
+    expect(s.tasks.t.doneOn).toBe(NOW)
+    applyTap(tap(6, { type: 'task', id: 't', done: false }))
+    expect(getState().tasks.t.doneOn).toBeNull()
+  })
+  it('dates a change to the tap, so that something newer from elsewhere wins', () => {
+    start([{ ...water, id: 'w2' }])
+    applyTap(tap(1, { type: 'add', id: 'w2', value: 1, at: 5000 }))
+    expect(getState().logs[`w2:${NOW}`].updatedAt).toBe(5000)
+    applyTap(tap(2, { type: 'add', id: 'w2', value: 1, at: 4000 }))
+    expect(getState().logs[`w2:${NOW}`]).toMatchObject({ value: 2, updatedAt: 5001 })
+  })
+  it('knows when a weekly habit was done on another day', () => {
+    const d = widgetData(withLogs(habit({ freq: 'weekly' }), ['2026-12-24']), NOW)
+    expect(d.habits.h.values[NOW]).toBe(1)
+    expect(d.habits.h.locked).toEqual([NOW, '2026-12-26', '2026-12-27'].filter((x) => x < addDays(startOfWeek(NOW, 1), 7)))
   })
 })

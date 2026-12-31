@@ -270,6 +270,64 @@ try {
       }
     }
   })
+  await step('keeps the Android widgets up to date and brings their taps in', async () => {
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    const w = await phone.newPage()
+    w.setDefaultTimeout(6000)
+    // Android's side of the app, as far as the widgets use it.
+    await w.addInitScript(() => {
+      const kept = window.kept = { taps: [], updates: [], pictures: {}, target: null, listeners: {} }
+      const answers = {
+        taps: () => ({ taps: JSON.stringify(kept.taps) }),
+        update: ({ data, done }) => { kept.updates.push(JSON.parse(data)); kept.taps = kept.taps.filter((t) => t.n > done) },
+        pictures: () => ({ keys: Object.keys(kept.pictures) }),
+        savePicture: ({ key, data }) => { kept.pictures[key] = data },
+        keepPictures: ({ keys }) => { for (const k of Object.keys(kept.pictures)) if (!keys.includes(k)) delete kept.pictures[k] },
+        opened: () => { const target = kept.target; kept.target = null; return { target } },
+        add: ({ kind }) => { kept.added = kind; return { asked: true } },
+      }
+      window.androidBridge = { postMessage: (text) => {
+        const m = JSON.parse(text)
+        if (m.pluginId !== 'Widgets') return
+        if (m.methodName === 'addListener') { kept.listeners[m.options.eventName] = m; return }
+        const data = answers[m.methodName](m.options)
+        setTimeout(() => window.Capacitor.fromNative({ ...m, save: false, success: true, data }))
+      } }
+      window.tellWidgets = (name) => window.Capacitor.fromNative({ ...kept.listeners[name], save: true, success: true, data: {} })
+      window.Capacitor = { PluginHeaders: [{ name: 'Widgets', methods: [...Object.keys(answers).map((name) => ({ name, rtype: 'promise' })), { name: 'addListener' }, { name: 'removeListener' }] }] }
+    })
+    await w.addInitScript({ path: 'node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js' })
+    const last = (f) => w.waitForFunction(f)
+    await w.goto(URL)
+    await last(() => kept.updates.at(-1)?.ready === false)
+    await w.getByLabel('What should we call you?').fill('Test')
+    await w.getByText('Choose my first habits').click()
+    await w.getByText('Plant 6 habits').click()
+    await last(() => kept.updates.at(-1)?.ready && kept.updates.at(-1).linked.water && Object.keys(kept.pictures).length >= 12)
+    const tap = (n, t) => w.evaluate(([n, t]) => {
+      const d = kept.updates.at(-1)
+      kept.taps.push({ n, at: Date.now(), day: Object.keys(d.days).sort()[0], id: d.linked.water, ...t })
+      tellWidgets('tap')
+    }, [n, t])
+    await tap(1, { type: 'add', value: 1 })
+    await tap(2, { type: 'add', value: 1 })
+    await last(() => { const d = kept.updates.at(-1); return !kept.taps.length && Object.values(d.habits[d.linked.water].values)[0] === 2 })
+    await w.getByText('2 of 8').first().waitFor()
+    // The same tap again, as after a crash before the widgets heard back: it must not count twice.
+    await tap(2, { type: 'add', value: 1 })
+    await last(() => !kept.taps.length)
+    assert.equal(await w.getByText('2 of 8').count() > 0, true)
+    await w.evaluate(() => { kept.target = 'add'; tellWidgets('open') })
+    await w.locator('dialog, [role=dialog]').first().waitFor()
+    await w.evaluate(() => { kept.target = 'today/breathe'; tellWidgets('open') })
+    await w.getByLabel('Stop breathing exercise').waitFor()
+    await w.goto(`${URL}#preferences`)
+    await w.getByRole('heading', { name: 'Home screen widgets' }).waitFor()
+    await w.locator('.widget-picks').getByRole('button', { name: 'Sleep' }).click()
+    await last(() => kept.added === 'sleep')
+    await w.locator('.widget-picks').screenshot({ path: '/tmp/picks.png' })
+    await phone.close()
+  })
   await step('no errors in the console', async () => assert.deepEqual(errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)), []))
 } finally {
   await browser.close()

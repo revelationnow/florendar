@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+    <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:ellipsize="end" android:maxLines="1" android:paddingStart="16dp" android:paddingEnd="60dp" android:paddingBottom="16dp" android:shadowColor="#c0000000" android:shadowRadius="6" android:textColor="#ffffff" android:fontFamily="serif" android:textSize="18sp" />
+    <ImageButton android:id="@+id/action" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="bottom|end" android:layout_margin="10dp" android:background="@drawable/widget_next" android:padding="9dp" android:scaleType="fitCenter" android:src="@drawable/widget_ic_next" />
+</FrameLayout>

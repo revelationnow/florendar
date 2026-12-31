@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White, so that it can be tinted to the color picked in the app. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><corners android:radius="22dp" /><solid android:color="#ffffff" /></shape>

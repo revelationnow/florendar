@@ -39,6 +39,10 @@ android {
             }
         }
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all { systemProperty 'widget.pictures', project.findProperty('widgetPictures') ?: '' }
+    }
     buildTypes {
         release {
             // The web part is minified already, and shrinking can remove code the plugins look up by name.
@@ -57,6 +61,8 @@ dependencies {
     // Google sign-in for sync. No Firebase and no google-services.json needed.
     implementation "com.google.android.gms:play-services-auth:22.0.0"
     testImplementation "junit:junit:$junitVersion"
+    // Runs the widget tests on a computer, without a phone.
+    testImplementation "org.robolectric:robolectric:4.18.1"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }

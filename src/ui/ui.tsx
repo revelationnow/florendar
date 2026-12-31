@@ -5,7 +5,13 @@ import { Icon } from './icons'
 /* ---------- toast ---------- */
 interface ToastMsg { id: number; text: string; undo?: () => void }
 let showToast: (t: ToastMsg) => void = () => {}
-export const toast = (text: string, undo?: () => void) => showToast({ id: Date.now() + Math.random(), text, undo })
+let muted = false
+/** Runs something without its messages. */
+export function quietly(f: () => void) {
+  muted = true
+  try { f() } finally { muted = false }
+}
+export const toast = (text: string, undo?: () => void) => muted ? undefined : showToast({ id: Date.now() + Math.random(), text, undo })
 
 export function Toaster() {
   const [t, set] = useState<ToastMsg | null>(null)

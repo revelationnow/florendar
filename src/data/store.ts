@@ -46,6 +46,7 @@ function commit(incoming: Change[], persist: boolean): Promise<void> {
   subs.forEach((f) => f())
   const saving = (persist && backend?.save(applied)) || Promise.resolve()
   saving.catch(() => failures.forEach((f) => f()))
+  if (persist) lastSave = saving
   return saving
 }
 
@@ -58,6 +59,10 @@ export async function boot() {
   backend.onRemote((c) => void commit(c, false), reset)
 }
 
+let lastSave: Promise<void> = Promise.resolve()
+/** When the latest change is saved on this device. Fails if it couldn't be. */
+export const settled = () => lastSave
+
 /** For backups and sync. Settles once the changes are saved on this device. */
 export const applyChanges = (changes: Change[]) => commit(changes, true)
 
@@ -68,8 +73,15 @@ export const newId = () =>
 
 type Input<T extends TableId> = Partial<Tables[T]> & { id?: string }
 
+let clock: number | null = null
+/** Makes changes as of an earlier moment, so that they don't win over newer ones from another device. */
+export function asOf(at: number, change: () => void) {
+  clock = Math.min(at, Date.now())
+  try { change() } finally { clock = null }
+}
+
 /** Never goes backwards for a record, even if the clock does, so the latest edit always wins. */
-const stamp = (old?: { updatedAt: number }) => Math.max(Date.now(), (old?.updatedAt ?? 0) + 1)
+const stamp = (old?: { updatedAt: number }) => Math.max(clock ?? Date.now(), (old?.updatedAt ?? 0) + 1)
 
 export function record<T extends TableId>(table: T, data: Input<T>): Change {
   const id = data.id ?? newId()

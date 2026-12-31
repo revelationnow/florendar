@@ -24,6 +24,7 @@ import { TodayPage } from './pages/Today'
 import { TaskComposer, TaskForm } from './cards/TaskParts'
 import { PrivacyLink, SyncBar, WelcomeSync } from './cards/Sync'
 import { startSync } from './sync/sync'
+import { startWidgets } from './widgets/home'
 import { startReminders } from './data/notify'
 import { applyScheme, DEFAULT_SCHEME } from './ui/theme'
 import { go, useNow, usePage } from './ui/hooks'
@@ -49,6 +50,7 @@ export function App() {
   useEffect(() => {
     startReminders((id) => { if (id) setTask(id); else go('today') })
     startSync()
+    startWidgets((target) => { if (target === 'add' && settingsOf(getState()).onboarded) setQuick(true); else openFromWidget(target) })
     onSaveError(() => toast("The last change couldn't be saved on this device"))
     const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (settingsOf(getState()).onboarded) setQuick(true) } }
     addEventListener('keydown', key)
@@ -103,6 +105,18 @@ export function App() {
       <Toaster />
     </div>
   )
+}
+
+/** `tasks`, `today/water` for a tile, or `today/breathe` which also begins a round. */
+function openFromWidget(target: string) {
+  if (!settingsOf(getState()).onboarded) return
+  const [page, tile] = target.split('/')
+  closeTopSheet()
+  go(page)
+  if (tile) setTimeout(() => {
+    document.querySelector(`[data-tile="${tile}"]`)?.scrollIntoView({ block: 'center' })
+    if (tile === 'breathe') dispatchEvent(new Event('florendar:breathe'))
+  }, 250)
 }
 
 function TimerPill() {

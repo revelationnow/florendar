@@ -128,6 +128,11 @@ export function BreatheCard({ day }: { day: Day }) {
     const k = setInterval(tick, 200)
     return () => clearInterval(k)
   }, [start]) // eslint-disable-line
+  useEffect(() => {
+    const begin = () => setStart((was) => was ?? Date.now())
+    addEventListener('florendar:breathe', begin)
+    return () => removeEventListener('florendar:breathe', begin)
+  }, [])
   const on = start != null
   const inhale = t % (IN + OUT) < IN
   const left = Math.ceil(min * 60 - t)

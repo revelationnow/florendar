@@ -43,9 +43,8 @@ export const byUrgency = (a: Task, b: Task) =>
 /* ---------- finishing ---------- */
 const creditFor = (h: Habit, t: Task) => (h.kind === 'minutes' ? t.minutes || 1 : h.kind === 'count' ? 1 : h.target)
 
-export function completeTask(t: Task) {
+export function completeTask(t: Task, now = today()) {
   const s = getState()
-  const now = today()
   const out: Change[] = []
   const h = t.habitId ? s.habits[t.habitId] : undefined
   let credit = 0

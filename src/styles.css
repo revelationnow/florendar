@@ -461,3 +461,4 @@ blockquote { font: 400 21px/1.2 var(--serif); } blockquote small { display: bloc
 /* Tiles that follow the day */
 .ranks { display: grid; margin: 4px 0 12px; } .rank { display: grid; grid-template-columns: 108px minmax(0, 1fr) 54px; align-items: center; gap: 12px; min-height: 46px; font-size: 15px; } .rank small { font-size: 13px; color: var(--soft); text-align: right; }
 .follow { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.widget-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }

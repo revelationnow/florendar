@@ -4,4 +4,20 @@
     <string name="title_activity_main">Florendar</string>
     <string name="package_name">io.github.revelationnow.florendar</string>
     <string name="custom_url_scheme">io.github.revelationnow.florendar</string>
+    <string name="widget_habits">Habits</string>
+    <string name="widget_habits_about">Your habits as flowers. Tap one to do it.</string>
+    <string name="widget_tasks">To do</string>
+    <string name="widget_tasks_about">Tasks for today. Tap the circle to finish one.</string>
+    <string name="widget_water">Water</string>
+    <string name="widget_water_about">A glass to fill through the day.</string>
+    <string name="widget_sleep">Sleep</string>
+    <string name="widget_sleep_about">Log last night.</string>
+    <string name="widget_mood">Mood</string>
+    <string name="widget_mood_about">How do you feel?</string>
+    <string name="widget_goals">Goals</string>
+    <string name="widget_goals_about">This year\'s goals.</string>
+    <string name="widget_vision">Vision board</string>
+    <string name="widget_vision_about">One picture at a time.</string>
+    <string name="widget_breathe">Breathe</string>
+    <string name="widget_breathe_about">Starts a breathing minute.</string>
 </resources>
