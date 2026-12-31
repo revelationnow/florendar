@@ -15,6 +15,17 @@ export function useNow() {
   return { day, minute: Number(m), hour: Math.floor(Number(m) / 60) }
 }
 
+/**
+ * For a handle drawn inside an SVG: keeps a finger on it from scrolling the page. Browsers ignore
+ * `touch-action` on the parts of an SVG, and React's own touch listeners aren't allowed to stop a scroll.
+ */
+export const holdStill = (el: Element | null) => {
+  if (!el) return
+  const stop = (e: Event) => { if (e.cancelable) e.preventDefault() }
+  el.addEventListener('touchstart', stop, { passive: false })
+  return () => el.removeEventListener('touchstart', stop)
+}
+
 export const go = (page: string) => { location.hash = page }
 export const usePage = () => useSyncExternalStore(
   (f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) },

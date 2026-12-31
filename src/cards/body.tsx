@@ -6,6 +6,7 @@ import { activeHabits, valueOn } from '../data/stats'
 import { getState, live, put, useDb } from '../data/store'
 import type { WidgetId } from '../data/types'
 import { Card, IconButton, toast } from '../ui/ui'
+import { holdStill } from '../ui/hooks'
 import { LinkHabit } from './garden'
 
 const useWidgetHabit = (w: WidgetId) => activeHabits(useDb()).find((h) => h.widget === w)
@@ -57,7 +58,7 @@ export function WaterCard({ day }: { day: Day }) {
         {[88, 112, 136, 160].map((t) => <path key={t} d={`M${171 - (t - 52) * 0.093} ${t}h-9`} stroke="#fff" strokeOpacity=".45" strokeWidth="2" />)}
         {pour > 0 && <g key={pour} className="pitcher"><rect x="118" y="26" width="5" height={Math.max(0, y - 22)} rx="2" fill="#a9dcfa" /><g transform="translate(160 22) rotate(-38)"><path d="M-24-14H22L17 26H-19Z" fill="#dcefff" fillOpacity=".5" stroke="#fff" strokeOpacity=".7" /><path d="M-21 6 20-2 17 26H-19Z" fill="#8cc4f2" /><path d="M22-8C40-8 38 18 19 18" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="4" /></g></g>}
         <g className="handle" style={{ transform: `translateY(${y}px)` }}><circle cx="198" r="11" fill="#fff" /><path d="m194-3 4-4 4 4M194 3l4 4 4-4" stroke="#2f5f86" strokeWidth="2" fill="none" /></g>
-        <rect x="172" y="44" width="56" height="176" fill="transparent" className="grab" role="slider" tabIndex={0} aria-label={`${h.unit} of water`} aria-valuemin={0} aria-valuemax={h.target} aria-valuenow={v}
+        <rect x="172" y="44" width="56" height="176" fill="transparent" ref={holdStill} className="grab" role="slider" tabIndex={0} aria-label={`${h.unit} of water`} aria-valuemin={0} aria-valuemax={h.target} aria-valuenow={v}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag(e) }} onPointerMove={(e) => { if (e.buttons) drag(e) }}
           onKeyDown={(e) => { const d = /Up|Right/.test(e.key) ? 1 : /Down|Left/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); setValue(h, day, v + d) } }} />
       </svg>
@@ -97,8 +98,8 @@ export function SleepCard({ day }: { day: Day }) {
         <path d="M40 118A90 90 0 0 1 220 118" fill="none" stroke="#fff" strokeOpacity=".16" strokeWidth="9" strokeLinecap="round" />
         {v > 0 && <path d={`M40 118A90 90 0 0 1 ${mx} ${my}`} fill="none" stroke="url(#arcg)" strokeWidth="9" strokeLinecap="round" />}
         {Array.from({ length: 13 }, (_, i) => { const [x, y] = at(i, 74); return <circle key={i} cx={x} cy={y} r={i === h.target ? 2.400 : 1.100} fill="#fff" opacity=".6" /> })}
-        <g className="moon-handle" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag(e) }} onPointerMove={(e) => { if (e.buttons) drag(e) }}>
-          <circle cx={mx} cy={my} r="26" fill="#fff" opacity=".13" /><circle cx={mx} cy={my} r="15" fill="#fdf8ee" /><circle cx={mx - 4} cy={my - 4} r="3" fill="#e4dccb" /><circle cx={mx + 5} cy={my + 4} r="4" fill="#e9e2d2" />
+        <g ref={holdStill} className="moon-handle" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag(e) }} onPointerMove={(e) => { if (e.buttons) drag(e) }}>
+          <circle cx={mx} cy={my} r="36" fill="transparent" /><circle cx={mx} cy={my} r="26" fill="#fff" opacity=".13" /><circle cx={mx} cy={my} r="15" fill="#fdf8ee" /><circle cx={mx - 4} cy={my - 4} r="3" fill="#e4dccb" /><circle cx={mx + 5} cy={my + 4} r="4" fill="#e9e2d2" />
         </g>
         <text x="130" y="112" textAnchor="middle" className="arc-num">{Math.floor(v)}<tspan>h</tspan>{v % 1 ? <>{' 30'}<tspan>m</tspan></> : null}</text>
         <text x="130" y="134" textAnchor="middle" className="arc-hint">Drag the moon</text>

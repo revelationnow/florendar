@@ -54,6 +54,16 @@ try {
     await p.mouse.move(b.x + 40 * k, b.y + 118 * k); await p.mouse.down(); await p.mouse.move(b.x + 130 * k, b.y + 28 * k, { steps: 8 }); await p.mouse.up()
     assert.equal(await p.locator('.arc').getAttribute('aria-valuenow'), '6')
   })
+  await step('a finger on the moon or the glass sets it without scrolling the page', async () => {
+    const cdp = await ctx.newCDPSession(p); const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+    for (const [handle, slider, dy] of [['.moon-handle', '.arc', 60], ['.grab', '.grab', -50]]) {
+      const h = p.locator(handle); await h.scrollIntoViewIfNeeded(); await p.locator('main').evaluate((m) => m.scrollBy(0, 80)); await settle()
+      const at = () => p.locator('main').evaluate((m) => m.scrollTop); const value = () => p.locator(slider).getAttribute('aria-valuenow')
+      const b = await h.boundingBox(); const [x, y, top, was] = [b.x + b.width / 2, b.y + b.height / 2, await at(), await value()]
+      await touch('touchStart', x, y); for (let i = 1; i <= 8; i++) await touch('touchMove', x + (handle === '.grab' ? 0 : 8 * i), y + (dy * i) / 8); await touch('touchEnd'); await settle()
+      assert.equal(await at(), top, `${handle} scrolled`); assert.notEqual(await value(), was, `${handle} stayed`)
+    }
+  })
   await step('quick add reads a day and time', async () => {
     await p.locator('.tab-add').click()
     await p.locator('.quick-input').fill('Dentist tomorrow 3pm')
