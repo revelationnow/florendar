@@ -25,6 +25,7 @@ Type a task as you would say it: `Pay rent every month on the 1st 9am !high #bil
 ## Making it yours
 
 - `src/data/tiles.ts` and `src/cards/Tiles.tsx`: order, size, color and visibility of the Today tiles, from the handle in each title bar and the corner that resizes. Sizes are kept separately for computers, tablets and phones.
+- "Follow the time of day" sorts the tiles by a priority from 0 to 4 for each part of the day (`orderIn` and `placed` in `src/data/tiles.ts`). It never reorders while someone is using the page.
 - `src/ui/theme.ts`: five picked colors become the whole scheme. Text is moved lighter or darker until it is readable. In `src/styles.css`, use the variables at the top rather than fixed greys.
 
 ## Moving between devices

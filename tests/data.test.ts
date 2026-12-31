@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, startOfWeek, fromDay } from '../src/data/dates'
 import { beam, Catcher, fromText, pack, toText, unpack } from '../src/data/beam'
-import { arranged, moved, TILE_IDS } from '../src/data/tiles'
+import { arranged, moved, orderIn, partAt, placed, rankOf, TILE_IDS } from '../src/data/tiles'
 import { contrast, DEFAULT_SCHEME, SCHEMES, schemeVars, wasAdjusted } from '../src/ui/theme'
 import { parseExpense, parseTask } from '../src/data/parse'
 import { dayScore, levelFor, overallStreak, streak, xpByDay } from '../src/data/stats'
@@ -10,7 +10,7 @@ import { TASK_DEFAULTS } from '../src/data/defaults'
 import { layout, part } from '../src/data/hours'
 import { remindersFrom } from '../src/data/tasks'
 import { nextDay, nextTask } from '../src/data/repeat'
-import { TABLES, type Change, type Habit, type Repeat, type State } from '../src/data/types'
+import { TABLES, type Change, type Habit, type Repeat, type Settings, type State } from '../src/data/types'
 
 const NOW = '2026-12-25' // a Friday
 const blank = () => Object.fromEntries(TABLES.map((t) => [t, {}])) as unknown as State
@@ -231,6 +231,28 @@ describe('color schemes', () => {
     expect(contrast(x['--on-accent'], x['--accent'])).toBeGreaterThanOrEqual(least)
   })
   it('leaves the standard schemes as designed', () => { for (const s of SCHEMES) expect([s.id, wasAdjusted(s.colors)]).toEqual([s.id, false]) })
+})
+
+describe('tiles that follow the day', () => {
+  const s = (p: object = {}) => ({ order: [], rank: {}, follow: true, ...p }) as unknown as Settings
+  it('splits the day, with the small hours belonging to the night', () => {
+    expect([0, 299, 300, 719, 720, 1019, 1020, 1319, 1320].map(partAt)).toEqual([3, 3, 0, 0, 1, 1, 2, 2, 3])
+  })
+  it('puts sleep first in the morning, then habits, water and tasks', () => {
+    expect(orderIn(s(), 0)[0]).toBe('sleep')
+    expect(orderIn(s(), 1).slice(0, 3).sort()).toEqual(['habits', 'tasks', 'water'])
+    expect(orderIn(s({ follow: false }), 0)).toEqual(TILE_IDS)
+  })
+  it('keeps a tile exactly where it is dropped, in that part of the day only', () => {
+    for (const part of [0, 1, 2, 3]) for (const id of TILE_IDS) for (const to of TILE_IDS) {
+      const was = s({ order: ['money', 'sleep', 'goals'] })
+      const want = moved(orderIn(was, part), id, to)
+      if (want === orderIn(was, part)) continue
+      const now = { ...was, ...placed(was, part, want, id) } as Settings
+      expect(orderIn(now, part)).toEqual(want)
+      for (const p of [0, 1, 2, 3]) if (p !== part) expect(TILE_IDS.map((x) => rankOf(now, x, p))).toEqual(TILE_IDS.map((x) => rankOf(was, x, p)))
+    }
+  })
 })
 
 describe('arranging tiles', () => {

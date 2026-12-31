@@ -209,6 +209,23 @@ try {
     const h = (await box('timeline')).height; const [a, b] = await corner('timeline'); await touch('touchStart', a, b); for (let i = 1; i <= 6; i++) await touch('touchMove', a, b - i * 12); await touch('touchEnd'); assert.equal(Math.abs(h - 72 - (await box('timeline')).height) <= 12, true)
     await p.goto(URL + '#preferences'); await p.getByRole('button', { name: 'Reset layout' }).click(); await p.goto(URL + '#today'); await p.locator('.dash').waitFor(); assert.equal(await p.locator('.sized').count(), 0)
   })
+  await step('tiles follow the time of day, and a moved one keeps its place in that part', async () => {
+    const c = await browser.newContext({ viewport: { width: 1300, height: 1000 } }); const q = await c.newPage(); q.setDefaultTimeout(6000)
+    const top = () => q.locator('[data-tile]').evaluateAll((l) => l.map((x) => x.dataset.tile))
+    const at = async (t) => { await q.clock.setFixedTime(new Date(`2026-12-30T${t}:00`)); await q.reload(); await q.locator('.dash').waitFor(); return top() }
+    await q.clock.setFixedTime(new Date('2026-12-30T08:00:00')); await q.goto(URL); await q.getByText('Look around with sample').click(); await q.locator('.dash').waitFor()
+    const usual = await top(); assert.equal(usual[0], 'habits')
+    await q.goto(URL + '#preferences'); await q.getByText('Follow the time of day').click(); await q.goto(URL + '#today'); await q.locator('.dash').waitFor()
+    assert.equal((await top())[0], 'sleep'); const noon = await at('13:00'); assert.deepEqual(noon.slice(0, 3).sort(), ['habits', 'tasks', 'water'])
+    await q.locator('[data-tile=habits] .grip').focus(); await q.keyboard.press('ArrowRight'); await q.waitForTimeout(200); const now = await top(); assert.deepEqual(now.slice(0, 2), [noon[1], noon[0]]); assert.deepEqual(now.slice(2), noon.slice(2))
+    assert.equal((await at('08:00'))[0], 'sleep'); assert.deepEqual(await at('13:30'), now)
+    await q.goto(URL + '#preferences'); await q.getByRole('button', { name: 'Set priorities' }).click(); await q.getByRole('button', { name: 'Evening' }).click()
+    await q.getByRole('slider', { name: 'Money' }).fill('4'); for (const n of ['Habits']) await q.getByRole('slider', { name: n }).fill('0'); await q.getByRole('button', { name: 'Done' }).click()
+    await q.goto(URL + '#today'); assert.equal((await at('18:00'))[0], 'money')
+    // Someone looking at the page while the evening ends keeps their layout; coming back brings the new one.
+    await q.clock.setFixedTime(new Date('2026-12-30T22:30:00')); await q.waitForTimeout(200); assert.equal((await top())[0], 'money')
+    await q.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await q.waitForTimeout(200); assert.notEqual((await top())[0], 'money'); await c.close()
+  })
   await step('a color scheme stays, and a clashing one is kept readable', async () => {
     const v = (n) => p.evaluate((x) => getComputedStyle(document.documentElement).getPropertyValue(x).trim(), n)
     await p.goto(URL + '#preferences'); await p.getByRole('button', { name: 'Paper' }).click(); assert.equal(await v('--card'), '#fffcf5')

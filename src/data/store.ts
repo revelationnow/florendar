@@ -108,7 +108,7 @@ export const useDb = () => useSyncExternalStore(subscribe, getState)
 
 const defaults: Omit<Settings, 'id' | 'updatedAt' | 'createdAt'> = {
   name: '', currency: 'USD', weekStart: 1, scene: 'auto', booksPerYear: 12, hidden: [], onboarded: false, sample: false,
-  remindTime: '09:00', remindDeadlines: true, habitNudge: null, scheme: null, order: [], looks: {},
+  remindTime: '09:00', remindDeadlines: true, habitNudge: null, scheme: null, order: [], looks: {}, follow: false, rank: {},
 }
 export const settingsOf = (s: State): Settings =>
   ({ id: 'main', updatedAt: 0, createdAt: 0, ...defaults, ...(s.settings.main as Partial<Settings> | undefined) })

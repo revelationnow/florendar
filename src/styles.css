@@ -457,3 +457,7 @@ blockquote { font: 400 21px/1.2 var(--serif); } blockquote small { display: bloc
   .hourgrid { --gutter: 46px; } .hg-scroll { max-height: calc(100dvh - 270px); } .hg-hours span { right: 5px; } .hg-label { padding-inline: 0 5px; }
   .n7 .hg-block, .n7 .hg-any button, .n7 .hg-any em { padding-inline: 3px; } .n3 .hg-block, .n7 .hg-block { overflow-wrap: normal; } .n7 .hg-block > span, .n3 .hg-block.short > span { display: none; } .hourgrid:not(.n1) .hg-block.short b, .n7 .hg-any span { text-overflow: clip; } .n7 .hg-any svg { display: none; }
 }
+
+/* Tiles that follow the day */
+.ranks { display: grid; margin: 4px 0 12px; } .rank { display: grid; grid-template-columns: 108px minmax(0, 1fr) 54px; align-items: center; gap: 12px; min-height: 46px; font-size: 15px; } .rank small { font-size: 13px; color: var(--soft); text-align: right; }
+.follow { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }

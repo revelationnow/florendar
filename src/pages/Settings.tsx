@@ -3,6 +3,7 @@ import { backupText, previewDownloads, restoreText, saveBackup } from '../data/b
 import { eraseAll, isDurable, live, put, setSettings, settingsOf, useDb } from '../data/store'
 import { DASH_CARDS } from './Today'
 import { Card, Choice, Field, NumberInput, PageHead, Sheet, toast } from '../ui/ui'
+import { FollowToggle, PrioritySheet } from '../cards/Tiles'
 import { SyncCard } from '../cards/Sync'
 import { turnOff, useSync } from '../sync/sync'
 import { Transfer } from '../cards/Transfer'
@@ -20,6 +21,7 @@ export function SettingsPage() {
   const s = useDb()
   const f = settingsOf(s)
   const [erase, setErase] = useState(false)
+  const [ranks, setRanks] = useState(false)
   const [move, setMove] = useState(false)
   const [paste, setPaste] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
@@ -57,7 +59,7 @@ export function SettingsPage() {
       </Card>
       <RemindersCard />
       <ColorsCard />
-      <Card title="Today page" sub="Choose what shows up. On Today, drag a tile by the handle beside its title to move it, or tap the handle to change its size and color." action={(f.order.length > 0 || f.hidden.length > 0 || Object.keys(f.looks).length > 0) && <button className="btn" onClick={() => { setSettings({ order: [], looks: {}, hidden: [] }); toast('Back to the usual layout', () => setSettings({ order: f.order, looks: f.looks, hidden: f.hidden })) }}>Reset layout</button>}><div className="toggles">{DASH_CARDS.map((c) => <label key={c.id} className="toggle"><input type="checkbox" checked={!f.hidden.includes(c.id)} onChange={(e) => setSettings({ hidden: e.target.checked ? f.hidden.filter((x) => x !== c.id) : [...f.hidden, c.id] })} />{c.name}</label>)}</div></Card>
+      <Card title="Today page" sub="Choose what shows up. On Today, drag a tile by the handle beside its title to move it, or tap the handle to change its size and color." action={(f.order.length > 0 || Object.keys(f.rank).length > 0 || f.hidden.length > 0 || Object.keys(f.looks).length > 0) && <button className="btn" onClick={() => { setSettings({ order: [], looks: {}, hidden: [], rank: {} }); toast('Back to the usual layout', () => setSettings({ order: f.order, looks: f.looks, hidden: f.hidden, rank: f.rank })) }}>Reset layout</button>}><div className="follow"><FollowToggle /><p className="hint">Tiles that matter now move to the top, like sleep in the morning, then habits, tasks and water. Moving a tile by hand changes its place for that part of the day only.</p>{f.follow && <button className="btn" onClick={() => setRanks(true)}>Set priorities</button>}</div><h3>Tiles to show</h3><div className="toggles">{DASH_CARDS.map((c) => <label key={c.id} className="toggle"><input type="checkbox" checked={!f.hidden.includes(c.id)} onChange={(e) => setSettings({ hidden: e.target.checked ? f.hidden.filter((x) => x !== c.id) : [...f.hidden, c.id] })} />{c.name}</label>)}</div></Card>
       {resting.length > 0 && <Card title="Resting habits"><ul className="plain">{resting.map((h) => <li key={h.id}>{h.name}<button className="btn" onClick={() => put('habits', { id: h.id, archived: false })}>Bring back</button></li>)}</ul></Card>}
       <SyncCard />
       <Card title="Your data" sub={`Everything is saved on this device${syncing ? ' and in your Google Drive' : ' only'}. Move it between your phone and computer, or keep a backup.`}>
@@ -68,6 +70,7 @@ export function SettingsPage() {
         <input ref={file} type="file" accept={Capacitor.isNativePlatform() ? undefined : 'application/json,.json'} hidden onChange={async (e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) restore(await x.text()) }} />
         <button className="btn danger" onClick={() => setErase(true)}>Erase everything</button>
       </Card>
+      {ranks && <PrioritySheet tiles={DASH_CARDS} onClose={() => setRanks(false)} />}
       {move && <Transfer onClose={() => setMove(false)} />}
       {paste != null && <Sheet title="Paste a backup" onClose={() => setPaste(null)}><Field label="Backup text"><textarea rows={8} value={paste} onChange={(e) => setPaste(e.target.value)} /></Field><div className="form-end"><button className="btn primary" disabled={!paste.trim()} onClick={() => restore(paste)}>Merge it in</button></div></Sheet>}
       {erase && <Sheet title="Erase everything?" onClose={() => setErase(false)}><p>All habits, journal entries, goals and the rest will be removed from this device. This can't be undone, so save a backup first if you might want them.{syncing && ' Sync is turned off here first, so your other devices and the copy in Google Drive keep everything.'}</p><div className="form-end"><button className="btn" onClick={() => setErase(false)}>Keep it</button><button className="btn danger" onClick={async () => { await turnOff(); await eraseAll(); go('today') }}>Erase everything</button></div></Sheet>}

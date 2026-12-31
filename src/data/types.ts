@@ -174,6 +174,10 @@ export interface Settings extends Rec {
   /** Tile ids as arranged. Tiles missing here follow in their usual order. */
   order: string[]
   looks: Record<string, TileLook>
+  /** Whether Today's tiles reorder through the day, by `rank`. */
+  follow: boolean
+  /** Priority of a tile from 0 to 4 in the morning, afternoon, evening and at night. Missing ones use the usual. */
+  rank: Record<string, number[]>
   name: string
   currency: string
   weekStart: number

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { setSettings, settingsOf, useDb } from '../data/store'
-import { arranged, boxOf, GAP, isResized, moved, ROW, screenFor, SIZES, snapBox, usualHeight, withBox, withLook } from '../data/tiles'
+import { boxOf, GAP, isResized, moved, orderIn, partAt, PARTS, placed, rankOf, ROW, screenFor, SIZES, snapBox, TOP_RANK, usualHeight, withBox, withLook, withRank } from '../data/tiles'
 import type { Box, Screen, TileLook } from '../data/types'
 import { Icon } from '../ui/icons'
 import { tintVars } from '../ui/theme'
@@ -41,6 +41,23 @@ function layOut(grid: HTMLElement, screen: Screen, height: (id: string) => numbe
   })
 }
 
+/** The part of the day the tiles are laid out for. It doesn't change under someone's hands: only on coming back, or after a few quiet minutes. */
+function usePart() {
+  const now = () => { const d = new Date(); return partAt(d.getHours() * 60 + d.getMinutes()) }
+  const [part, setPart] = useState(now)
+  useEffect(() => {
+    let touched = Date.now()
+    const busy = () => { touched = Date.now() }
+    const back = () => { if (!document.hidden) setPart(now()) }
+    const quiet = setInterval(() => { if (Date.now() - touched > 180_000 && !document.querySelector('dialog[open]')) setPart(now()) }, 30_000)
+    const signs = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove'] as const
+    for (const x of signs) addEventListener(x, busy, { passive: true })
+    document.addEventListener('visibilitychange', back)
+    return () => { clearInterval(quiet); for (const x of signs) removeEventListener(x, busy); document.removeEventListener('visibilitychange', back) }
+  }, [])
+  return part
+}
+
 /** The Today tiles. The handle in each title bar drags the tile, a tap on it opens size, color and hide, and the corner resizes it. */
 export function Tiles({ tiles }: { tiles: Tile[] }) {
   const f = settingsOf(useDb())
@@ -75,7 +92,8 @@ export function Tiles({ tiles }: { tiles: Tile[] }) {
     return () => { cancelAnimationFrame(frame); inside.disconnect(); outside.disconnect() }
   }, [])
 
-  const order = draft ?? arranged(f.order)
+  const part = usePart()
+  const order = draft ?? orderIn(f, part)
   const shown = order.filter((id) => !f.hidden.includes(id))
   const tile = (id: string) => tiles.find((t) => t.id === id)!
 
@@ -141,7 +159,7 @@ export function Tiles({ tiles }: { tiles: Tile[] }) {
       const eat = (c: Event) => { c.stopPropagation(); c.preventDefault() }
       addEventListener('click', eat, { capture: true, once: true })
       setTimeout(() => removeEventListener('click', eat, { capture: true }), 60)
-      if (keep && now.join() !== order.join()) setSettings({ order: now })
+      if (keep && now.join() !== order.join()) setSettings(placed(f, part, now, id))
       setDraft(null)
       setHeld(null)
     }
@@ -156,7 +174,7 @@ export function Tiles({ tiles }: { tiles: Tile[] }) {
     const next = shown[shown.indexOf(id) + by]
     if (!by) return
     e.preventDefault()
-    if (next) setSettings({ order: moved(order, id, next) })
+    if (next) setSettings(placed(f, part, moved(order, id, next), id))
   }
 
   const resize = (e: React.PointerEvent<HTMLElement>, id: string) => {
@@ -249,9 +267,41 @@ function TileMenu({ id, name, onClose }: { id: string; name: string; onClose: ()
     <Sheet title={name} onClose={onClose}>
       {screen !== 'phone' && <div className="field"><span>Width</span><Choice label="Width" value={SIZES.find((s) => s[screen] === w)?.id ?? ''} onChange={(size) => setSettings({ looks: withBox(f, id, screen, { w: SIZES.find((s) => s.id === size)![screen] }) })} options={SIZES.filter((s, i, all) => all.findIndex((x) => x[screen] === s[screen]) === i).map((s) => ({ id: s.id as string, name: s.name }))} /></div>}
       {!OWN_COLORS.includes(id) && <div className="field"><span>Color</span><div className="pickers"><label><input type="color" aria-label="Tile color" value={look?.color ?? STANDARD} onChange={(e) => set({ color: e.target.value })} />{look?.color ? 'Change' : 'Pick a color'}</label>{look?.color && <button className="btn" onClick={() => set({ color: undefined })}>Use the usual color</button>}</div></div>}
+      <FollowToggle />
+      {f.follow && <div className="ranks">{PARTS.map((p) => <RankSlider key={p.id} id={id} part={p.id} name={p.name} />)}</div>}
       <p className="hint">Drag the handle beside the title to move this tile, or its bottom right corner to resize it.</p>
       {isResized(look) && <button className="btn" onClick={() => set({ box: undefined, size: undefined })}>Use the usual size</button>}
       <div className="form-end"><button className="btn danger" onClick={hide}><Icon name="hide" size={16} />Hide this tile</button><button className="btn primary" onClick={onClose}>Done</button></div>
+    </Sheet>
+  )
+}
+
+const RANKS = ['Lowest', 'Low', 'Middle', 'High', 'Top']
+function RankSlider({ id, part, name }: { id: string; part: number; name: string }) {
+  const f = settingsOf(useDb())
+  const v = rankOf(f, id, part)
+  return <label className="rank"><span>{name}</span><input type="range" min="0" max={TOP_RANK} step="1" value={v} aria-valuetext={RANKS[v]} style={{ '--v': `${(v / TOP_RANK) * 100}%` } as React.CSSProperties} onChange={(e) => setSettings({ rank: withRank(f, id, part, +e.target.value) })} /><small>{RANKS[v]}</small></label>
+}
+
+export function FollowToggle() {
+  const f = settingsOf(useDb())
+  return <label className="toggle"><input type="checkbox" checked={f.follow} onChange={(e) => setSettings({ follow: e.target.checked })} />Follow the time of day</label>
+}
+
+const clock = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })
+/** Every tile's priority in one part of the day. */
+export function PrioritySheet({ tiles, onClose }: { tiles: { id: string; name: string }[]; onClose: () => void }) {
+  const f = settingsOf(useDb())
+  const [part, setPart] = useState(() => { const d = new Date(); return partAt(d.getHours() * 60 + d.getMinutes()) })
+  // Sorted once per part, so that a row doesn't jump away from the finger on its slider.
+  const [rows, setRows] = useState(() => orderIn(f, part))
+  const show = (p: number) => { setPart(p); setRows(orderIn(f, p)) }
+  return (
+    <Sheet title="Tile priorities" onClose={onClose}>
+      <Choice label="Part of the day" value={part} onChange={show} options={PARTS} />
+      <p className="hint">{PARTS[part].name} is {clock(PARTS[part].from)} to {clock(PARTS[(part + 1) % 4].from)}. Tiles with a higher priority come first.</p>
+      <div className="ranks">{rows.filter((id) => !f.hidden.includes(id)).map((id) => <RankSlider key={id} id={id} part={part} name={tiles.find((t) => t.id === id)!.name} />)}</div>
+      <div className="form-end">{Object.keys(f.rank).length > 0 && <button className="btn" onClick={() => { const rank = f.rank; setSettings({ rank: {} }); setRows(orderIn({ ...f, rank: {} }, part)); toast('Back to the usual priorities', () => setSettings({ rank })) }}>Use the usual ones</button>}<button className="btn primary" onClick={onClose}>Done</button></div>
     </Sheet>
   )
 }

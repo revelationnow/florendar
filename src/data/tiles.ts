@@ -53,3 +53,37 @@ export function moved(order: string[], id: string, target: string): string[] {
 }
 
 export const withLook = (s: Settings, id: string, look: Partial<TileLook>) => ({ ...s.looks, [id]: { ...s.looks[id], ...look } })
+
+/* ---------- following the time of day ---------- */
+export const PARTS = [
+  { id: 0, name: 'Morning', from: 5 }, { id: 1, name: 'Afternoon', from: 12 }, { id: 2, name: 'Evening', from: 17 }, { id: 3, name: 'Night', from: 22 },
+]
+export const partAt = (minute: number) => (PARTS.findLast((p) => minute >= p.from * 60) ?? PARTS[3]).id
+export const TOP_RANK = 4
+/** Morning, afternoon, evening, night. */
+const USUAL_RANK: Record<string, number[]> = {
+  sleep: [4, 0, 0, 1], habits: [3, 4, 4, 2], tasks: [2, 4, 3, 1], water: [2, 4, 3, 1], timeline: [3, 3, 2, 1], mood: [3, 1, 3, 2],
+  breathe: [1, 1, 2, 4], shelf: [1, 1, 2, 4], vision: [2, 1, 1, 2], goals: [2, 2, 1, 1],
+}
+export const rankOf = (s: Settings, id: string, part: number) => s.rank[id]?.[part] ?? USUAL_RANK[id]?.[part] ?? 1
+export const withRank = (s: Settings, id: string, part: number, value: number) =>
+  ({ ...s.rank, [id]: PARTS.map((p) => (p.id === part ? value : rankOf(s, id, p.id))) })
+
+/** The tiles as they stand in a part of the day: highest priority first, and as arranged by hand among equals. */
+export function orderIn(s: Settings, part: number): string[] {
+  const all = arranged(s.order)
+  return s.follow ? [...all].sort((a, b) => rankOf(s, b, part) - rankOf(s, a, part)) : all
+}
+
+/**
+ * What to save so that `id` stays where it was put in `order`. With tiles following the day this only
+ * gives it the priority of its new neighbour in this part of the day, so the other parts keep theirs.
+ */
+export function placed(s: Settings, part: number, order: string[], id: string): Partial<Settings> {
+  if (!s.follow) return { order }
+  const at = order.indexOf(id)
+  const beside = order[at ? at - 1 : 1]
+  const all = arranged(s.order).filter((x) => x !== id)
+  all.splice(all.indexOf(beside) + (at ? 1 : 0), 0, id)
+  return { order: all, rank: withRank(s, id, part, rankOf(s, beside, part)) }
+}
